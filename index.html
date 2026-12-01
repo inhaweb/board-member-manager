@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INHA Board Member Manager</title>
+<style>
+  :root {
+    --primary: #2c5f2d;
+    --primary-light: #97bc62;
+    --accent: #8b5a2b;
+    --bg: #f7f5f2;
+    --card: #ffffff;
+    --text: #2d2d2d;
+    --muted: #666;
+    --border: #ddd;
+    --danger: #c0392b;
+    --success: #27ae60;
+    --warning: #e67e22;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 20px;
+    line-height: 1.5;
+  }
+  header {
+    background: var(--primary);
+    color: white;
+    padding: 20px 24px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 1.6rem; }
+  header p { margin: 4px 0 0; opacity: 0.9; font-size: 0.9rem; }
+  .btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+  .btn:hover { background: #234a24; }
+  .btn-secondary { background: #666; }
+  .btn-secondary:hover { background: #555; }
+  .btn-danger { background: var(--danger); }
+  .btn-warning { background: var(--warning); }
+  .btn-sm { padding: 6px 12px; font-size: 0.85rem; }
+  .toolbar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  input[type="search"], select.filter {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+  }
+  input[type="search"] { flex: 1; min-width: 200px; }
+  .stats {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    background: var(--card);
+    padding: 14px 18px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    min-width: 120px;
+  }
+  .stat-card strong { display: block; font-size: 1.4rem; color: var(--primary); }
+  .stat-card span { font-size: 0.85rem; color: var(--muted); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  th, td {
+    padding: 12px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    background: #f0f0f0;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  tr:hover { background: #fafafa; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .badge-active { background: #e8f5e9; color: #2e7d32; }
+  .badge-archived { background: #f5f5f5; color: #666; }
+  .badge-warning { background: #fff3e0; color: #e65100; }
+  .badge-limit { background: #ffebee; color: #c62828; }
+  .actions { white-space: nowrap; }
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 20px;
+    overflow-y: auto;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--card);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 800px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+  }
+  .modal h2 { margin-top: 0; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+  }
+  .form-group { display: flex; flex-direction: column; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-weight: 500; font-size: 0.85rem; margin-bottom: 4px; color: #444; }
+  input, select, textarea {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  .form-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .section-title {
+    grid-column: 1 / -1;
+    font-weight: 600;
+    color: var(--primary);
+    margin-top: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #eee;
+  }
+  .empty {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+  }
+  .attendance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .attendance-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9rem;
+  }
+  .meetings-manager {
+    background: #f9f9f9;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+  .meeting-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .meeting-row input { flex: 1; }
+  .print-only { display: none; }
+  @media print {
+    body { background: white; padding: 0; }
+    header, .toolbar, .stats, .actions, .btn, .modal-overlay, .no-print { display: none !important; }
+    .print-only { display: block; }
+    table { box-shadow: none; }
+    th, td { border: 1px solid #ccc; }
+  }
+  @media (max-width: 700px) {
+    .form-grid { grid-template-columns: 1fr; }
+    table { font-size: 0.85rem; }
+    th, td { padding: 8px; }
+  }
+</style>
+</head>
+<body>
+<header class="no-print">
+  <div>
+    <h1>INHA Board Member Manager</h1>
+    <p>Intermountain Natural History Association — Track terms, seats, leadership, attendance & service</p>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn" onclick="openModal()">+ Add Member</button>
+    <button class="btn btn-secondary" onclick="openMeetingsModal()">Manage Meetings</button>
+  </div>
+</header>
+
+<div class="print-only" style="margin-bottom:20px;">
+  <h1 style="color:#2c5f2d;">INHA Board Roster</h1>
+  <p>Intermountain Natural History Association — Printed <span id="printDate"></span></p>
+</div>
+
+<div class="toolbar no-print">
+  <input type="search" id="search" placeholder="Search by name, seat, committee, leadership..." oninput="renderTable()">
+  <select class="filter" id="statusFilter" onchange="renderTable()">
+    <option value="active">Active Only</option>
+    <option value="archived">Archived</option>
+    <option value="all">All Records</option>
+  </select>
+  <button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button>
+  <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Import CSV</button>
+  <input type="file" id="importFile" accept=".csv" style="display:none" onchange="importCSV(event)">
+  <button class="btn btn-secondary" onclick="printRoster()">Print Roster</button>
+</div>
+
+<div class="stats no-print" id="stats"></div>
+
+<div id="tableContainer"></div>
+
+<!-- Member Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 id="modalTitle">Add Board Member</h2>
+    <form id="memberForm" onsubmit="saveMember(event)">
+      <input type="hidden" id="memberId">
+      <div class="form-grid">
+        <div class="section-title">Contact Information</div>
+        <div class="form-group">
+          <label>First Name *</label>
+          <input type="text" id="firstName" required>
+        </div>
+        <div class="form-group">
+          <label>Last Name *</label>
+          <input type="text" id="lastName" required>
+        </div>
+        <div class="form-group full">
+          <label>Mailing Address</label>
+          <input type="text" id="address" placeholder="Street address">
+        </div>
+        <div class="form-group">
+          <label>City</label>
+          <input type="text" id="city">
+        </div>
+        <div class="form-group">
+          <label>State</label>
+          <input type="text" id="state" placeholder="UT" maxlength="2">
+        </div>
+        <div class="form-group">
+          <label>ZIP</label>
+          <input type="text" id="zip">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="email">
+        </div>
+        <div class="form-group">
+          <label>Primary Phone</label>
+          <input type="tel" id="phone">
+        </div>
+        <div class="form-group full">
+          <label>Additional Phones</label>
+          <input type="text" id="phonesExtra" placeholder="Mobile, home, etc.">
+        </div>
+
+        <div class="section-title">Status & Election</div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="status">
+            <option value="Active">Active</option>
+            <option value="Archived">Archived</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date Introduced</label>
+          <input type="date" id="dateIntroduced">
+        </div>
+        <div class="form-group">
+          <label>Elected</label>
+          <select id="elected">
+            <option value="">—</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+            <option value="Pending">Pending</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Election Date</label>
+          <input type="date" id="electionDate">
+        </div>
+        <div class="form-group">
+          <label>End of Term</label>
+          <input type="date" id="termEnd">
+        </div>
+        <div class="form-group">
+          <label>Term Number</label>
+          <input type="number" id="termNumber" min="1" placeholder="1, 2, 3...">
+        </div>
+        <div class="form-group">
+          <label>Seat Number</label>
+          <input type="text" id="seatNumber">
+        </div>
+        <div class="form-group">
+          <label>Re-elected</label>
+          <select id="reelected">
+            <option value="">—</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Resigned Date</label>
+          <input type="date" id="resignedDate">
+        </div>
+        <div class="form-group">
+          <label>Eligible for Re-election</label>
+          <select id="eligibleReelection">
+            <option value="">—</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+
+        <div class="section-title">Leadership</div>
+        <div class="form-group">
+          <label>Leadership Position</label>
+          <select id="leadershipPosition">
+            <option value="">None</option>
+            <option value="Chair">Chair</option>
+            <option value="Vice Chair">Vice Chair</option>
+            <option value="Secretary">Secretary</option>
+            <option value="Treasurer">Treasurer</option>
+            <option value="Secretary/Treasurer">Secretary/Treasurer</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date Elected to Leadership</label>
+          <input type="date" id="leadershipElected">
+        </div>
+        <div class="form-group">
+          <label>End of Leadership Term</label>
+          <input type="date" id="leadershipEnd">
+        </div>
+
+        <div class="section-title">Committees, Attendance & Notes</div>
+        <div class="form-group full">
+          <label>Committee Membership</label>
+          <textarea id="committees" placeholder="e.g. Finance, Governance (one per line)"></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Meeting Attendance</label>
+          <div id="attendanceCheckboxes" class="attendance-grid"></div>
+          <small style="color:#888;">Check boxes for meetings attended. Manage meetings via the button in the header.</small>
+        </div>
+        <div class="form-group full">
+          <label>Attendance Notes</label>
+          <textarea id="attendanceNotes" placeholder="Additional notes on attendance"></textarea>
+        </div>
+        <div class="form-group full">
+          <label>General Notes</label>
+          <textarea id="notes"></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn">Save Member</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Meetings Modal -->
+<div class="modal-overlay" id="meetingsModal">
+  <div class="modal">
+    <h2>Manage Board Meetings</h2>
+    <div class="meetings-manager">
+      <div id="meetingsList"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <input type="date" id="newMeetingDate">
+        <input type="text" id="newMeetingTitle" placeholder="Meeting title (optional)" style="flex:1;">
+        <button type="button" class="btn" onclick="addMeeting()">Add Meeting</button>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" onclick="closeMeetingsModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings (term limit) -->
+<div style="margin-top:20px;font-size:0.85rem;color:#666;" class="no-print">
+  <label>Term limit warning threshold: </label>
+  <input type="number" id="termLimit" value="3" min="1" max="10" style="width:60px;padding:4px;" onchange="saveSettings()">
+  <span> consecutive terms (common nonprofit standard is 2–3). Warnings appear on the roster.</span>
+</div>
+
+<script>
+const STORAGE_KEY = 'inha_board_members_v2';
+const MEETINGS_KEY = 'inha_board_meetings';
+const SETTINGS_KEY = 'inha_board_settings';
+let members = [];
+let meetings = [];
+let settings = { termLimit: 3 };
+let editingId = null;
+
+function load() {
+  try { members = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { members = []; }
+  try { meetings = JSON.parse(localStorage.getItem(MEETINGS_KEY)) || []; } catch { meetings = []; }
+  try { settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || { termLimit: 3 }; } catch { settings = { termLimit: 3 }; }
+  document.getElementById('termLimit').value = settings.termLimit || 3;
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+  localStorage.setItem(MEETINGS_KEY, JSON.stringify(meetings));
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+function saveSettings() {
+  settings.termLimit = parseInt(document.getElementById('termLimit').value) || 3;
+  save();
+  renderTable();
+}
+
+function getTermWarning(m) {
+  const num = parseInt(m.termNumber) || 0;
+  const limit = settings.termLimit || 3;
+  if (num >= limit) return { label: 'At/Over Limit', class: 'badge-limit' };
+  if (num === limit - 1) return { label: 'Approaching Limit', class: 'badge-warning' };
+  return null;
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  try { return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  catch { return d; }
+}
+
+function renderStats() {
+  const active = members.filter(m => (m.status || 'Active') === 'Active').length;
+  const archived = members.filter(m => m.status === 'Archived').length;
+  const atLimit = members.filter(m => {
+    const n = parseInt(m.termNumber) || 0;
+    return (m.status || 'Active') === 'Active' && n >= (settings.termLimit || 3);
+  }).length;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-card"><strong>${active}</strong><span>Active Members</span></div>
+    <div class="stat-card"><strong>${archived}</strong><span>Archived</span></div>
+    <div class="stat-card"><strong>${atLimit}</strong><span>At Term Limit</span></div>
+    <div class="stat-card"><strong>${meetings.length}</strong><span>Meetings Tracked</span></div>
+  `;
+}
+
+function renderTable() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const filter = document.getElementById('statusFilter').value;
+  let list = members.slice().sort((a,b) => (a.lastName||'').localeCompare(b.lastName||''));
+  if (filter === 'active') list = list.filter(m => (m.status || 'Active') === 'Active');
+  else if (filter === 'archived') list = list.filter(m => m.status === 'Archived');
+  if (q) {
+    list = list.filter(m => {
+      const hay = [m.firstName, m.lastName, m.seatNumber, m.leadershipPosition, m.committees, m.email].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+  const container = document.getElementById('tableContainer');
+  if (list.length === 0) {
+    container.innerHTML = `<div class="empty">${members.length === 0 ? 'No board members yet. Click “Add Member” to get started.' : 'No matching records.'}</div>`;
+    renderStats();
+    return;
+  }
+  let html = `<table>
+    <thead><tr>
+      <th>Name</th><th>Seat</th><th>Term #</th><th>Term End</th><th>Leadership</th><th>Status</th><th class="no-print">Actions</th>
+    </tr></thead><tbody>`;
+  list.forEach(m => {
+    const status = m.status || 'Active';
+    const warn = getTermWarning(m);
+    const statusBadge = status === 'Active' ? 'badge-active' : 'badge-archived';
+    html += `<tr>
+      <td><strong>${m.firstName || ''} ${m.lastName || ''}</strong><br><small style="color:#888">${m.email || ''}</small></td>
+      <td>${m.seatNumber || '—'}</td>
+      <td>${m.termNumber || '—'}${warn ? ` <span class="badge ${warn.class}">${warn.label}</span>` : ''}</td>
+      <td>${formatDate(m.termEnd) || '—'}</td>
+      <td>${m.leadershipPosition || '—'}</td>
+      <td><span class="badge ${statusBadge}">${status}</span></td>
+      <td class="actions no-print">
+        <button class="btn btn-sm" onclick="editMember('${m.id}')">Edit</button>
+        ${status === 'Active' 
+          ? `<button class="btn btn-sm btn-warning" onclick="setStatus('${m.id}','Archived')">Archive</button>`
+          : `<button class="btn btn-sm" onclick="setStatus('${m.id}','Active')">Reactivate</button>`}
+        <button class="btn btn-sm btn-danger" onclick="deleteMember('${m.id}')">Delete</button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  container.innerHTML = html;
+  renderStats();
+}
+
+function renderAttendanceCheckboxes(member) {
+  const container = document.getElementById('attendanceCheckboxes');
+  if (meetings.length === 0) {
+    container.innerHTML = '<em style="color:#888;">No meetings defined yet. Use “Manage Meetings” to add some.</em>';
+    return;
+  }
+  const att = member?.attendance || {};
+  container.innerHTML = meetings.map(mt => `
+    <label class="attendance-item">
+      <input type="checkbox" data-meeting="${mt.id}" ${att[mt.id] ? 'checked' : ''}>
+      ${formatDate(mt.date)} ${mt.title ? '— ' + mt.title : ''}
+    </label>
+  `).join('');
+}
+
+function openModal(id = null) {
+  editingId = id;
+  document.getElementById('modalTitle').textContent = id ? 'Edit Board Member' : 'Add Board Member';
+  document.getElementById('memberForm').reset();
+  document.getElementById('memberId').value = id || '';
+  let m = null;
+  if (id) {
+    m = members.find(x => x.id === id);
+    if (m) {
+      const fields = ['firstName','lastName','address','city','state','zip','email','phone','phonesExtra',
+        'status','dateIntroduced','elected','electionDate','termEnd','termNumber','seatNumber','reelected',
+        'resignedDate','eligibleReelection','leadershipPosition','leadershipElected','leadershipEnd',
+        'committees','attendanceNotes','notes'];
+      fields.forEach(f => {
+        const el = document.getElementById(f);
+        if (el && m[f] != null) el.value = m[f];
+      });
+    }
+  }
+  renderAttendanceCheckboxes(m);
+  document.getElementById('modal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('active');
+  editingId = null;
+}
+
+function saveMember(e) {
+  e.preventDefault();
+  const id = document.getElementById('memberId').value || crypto.randomUUID();
+  const attendance = {};
+  document.querySelectorAll('#attendanceCheckboxes input[type=checkbox]').forEach(cb => {
+    if (cb.checked) attendance[cb.dataset.meeting] = true;
+  });
+  const data = {
+    id,
+    firstName: document.getElementById('firstName').value.trim(),
+    lastName: document.getElementById('lastName').value.trim(),
+    address: document.getElementById('address').value.trim(),
+    city: document.getElementById('city').value.trim(),
+    state: document.getElementById('state').value.trim(),
+    zip: document.getElementById('zip').value.trim(),
+    email: document.getElementById('email').value.trim(),
+    phone: document.getElementById('phone').value.trim(),
+    phonesExtra: document.getElementById('phonesExtra').value.trim(),
+    status: document.getElementById('status').value || 'Active',
+    dateIntroduced: document.getElementById('dateIntroduced').value,
+    elected: document.getElementById('elected').value,
+    electionDate: document.getElementById('electionDate').value,
+    termEnd: document.getElementById('termEnd').value,
+    termNumber: document.getElementById('termNumber').value,
+    seatNumber: document.getElementById('seatNumber').value.trim(),
+    reelected: document.getElementById('reelected').value,
+    resignedDate: document.getElementById('resignedDate').value,
+    eligibleReelection: document.getElementById('eligibleReelection').value,
+    leadershipPosition: document.getElementById('leadershipPosition').value,
+    leadershipElected: document.getElementById('leadershipElected').value,
+    leadershipEnd: document.getElementById('leadershipEnd').value,
+    committees: document.getElementById('committees').value.trim(),
+    attendanceNotes: document.getElementById('attendanceNotes').value.trim(),
+    notes: document.getElementById('notes').value.trim(),
+    attendance,
+    updated: new Date().toISOString()
+  };
+  if (!data.firstName || !data.lastName) { alert('First and last name are required.'); return; }
+  const idx = members.findIndex(m => m.id === id);
+  if (idx >= 0) members[idx] = data;
+  else members.push(data);
+  save();
+  closeModal();
+  renderTable();
+}
+
+function editMember(id) { openModal(id); }
+
+function setStatus(id, status) {
+  const m = members.find(x => x.id === id);
+  if (m) {
+    m.status = status;
+    if (status === 'Archived' && !m.resignedDate) {
+      // optional: prompt or just set
+    }
+    save();
+    renderTable();
+  }
+}
+
+function deleteMember(id) {
+  if (!confirm('Permanently delete this record? Archived records are usually preferred to keep history.')) return;
+  members = members.filter(m => m.id !== id);
+  save();
+  renderTable();
+}
+
+function openMeetingsModal() {
+  renderMeetingsList();
+  document.getElementById('meetingsModal').classList.add('active');
+}
+function closeMeetingsModal() {
+  document.getElementById('meetingsModal').classList.remove('active');
+}
+function renderMeetingsList() {
+  const el = document.getElementById('meetingsList');
+  if (meetings.length === 0) {
+    el.innerHTML = '<em style="color:#888;">No meetings yet.</em>';
+    return;
+  }
+  el.innerHTML = meetings.slice().sort((a,b) => (b.date||'').localeCompare(a.date||'')).map(mt => `
+    <div class="meeting-row">
+      <span style="min-width:110px;">${formatDate(mt.date)}</span>
+      <span style="flex:1;">${mt.title || '(no title)'}</span>
+      <button type="button" class="btn btn-sm btn-danger" onclick="deleteMeeting('${mt.id}')">Remove</button>
+    </div>
+  `).join('');
+}
+function addMeeting() {
+  const date = document.getElementById('newMeetingDate').value;
+  const title = document.getElementById('newMeetingTitle').value.trim();
+  if (!date) { alert('Please choose a date.'); return; }
+  meetings.push({ id: crypto.randomUUID(), date, title });
+  document.getElementById('newMeetingDate').value = '';
+  document.getElementById('newMeetingTitle').value = '';
+  save();
+  renderMeetingsList();
+  renderTable();
+}
+function deleteMeeting(id) {
+  if (!confirm('Remove this meeting? Attendance records for it will remain but the meeting will no longer appear.')) return;
+  meetings = meetings.filter(m => m.id !== id);
+  save();
+  renderMeetingsList();
+}
+
+function printRoster() {
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString();
+  window.print();
+}
+
+function exportCSV() {
+  if (members.length === 0) { alert('No data to export.'); return; }
+  const headers = ['First Name','Last Name','Status','Address','City','State','ZIP','Email','Phone','Additional Phones',
+    'Date Introduced','Elected','Election Date','Term End','Term Number','Seat Number','Re-elected',
+    'Resigned Date','Eligible for Re-election','Leadership Position','Leadership Elected','Leadership End',
+    'Committees','Attendance Notes','Notes'];
+  const keys = ['firstName','lastName','status','address','city','state','zip','email','phone','phonesExtra',
+    'dateIntroduced','elected','electionDate','termEnd','termNumber','seatNumber','reelected',
+    'resignedDate','eligibleReelection','leadershipPosition','leadershipElected','leadershipEnd',
+    'committees','attendanceNotes','notes'];
+  const rows = [headers.join(',')];
+  members.forEach(m => {
+    const vals = keys.map(k => {
+      let v = (m[k] || '').toString().replace(/"/g, '""');
+      if (v.includes(',') || v.includes('\n') || v.includes('"')) v = `"${v}"`;
+      return v;
+    });
+    rows.push(vals.join(','));
+  });
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `INHA_Board_Members_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function importCSV(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const text = ev.target.result;
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) { alert('CSV appears empty.'); return; }
+      const imported = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCSVLine(lines[i]);
+        if (cols.length < 2) continue;
+        imported.push({
+          id: crypto.randomUUID(),
+          firstName: cols[0] || '',
+          lastName: cols[1] || '',
+          status: cols[2] || 'Active',
+          address: cols[3] || '',
+          city: cols[4] || '',
+          state: cols[5] || '',
+          zip: cols[6] || '',
+          email: cols[7] || '',
+          phone: cols[8] || '',
+          phonesExtra: cols[9] || '',
+          dateIntroduced: cols[10] || '',
+          elected: cols[11] || '',
+          electionDate: cols[12] || '',
+          termEnd: cols[13] || '',
+          termNumber: cols[14] || '',
+          seatNumber: cols[15] || '',
+          reelected: cols[16] || '',
+          resignedDate: cols[17] || '',
+          eligibleReelection: cols[18] || '',
+          leadershipPosition: cols[19] || '',
+          leadershipElected: cols[20] || '',
+          leadershipEnd: cols[21] || '',
+          committees: cols[22] || '',
+          attendanceNotes: cols[23] || '',
+          notes: cols[24] || '',
+          attendance: {},
+          updated: new Date().toISOString()
+        });
+      }
+      if (confirm(`Import ${imported.length} members? This will replace all current data.`)) {
+        members = imported;
+        save();
+        renderTable();
+        alert('Import complete.');
+      }
+    } catch (err) { alert('Could not parse CSV: ' + err.message); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQuotes && line[i+1] === '"') { current += '"'; i++; }
+      else inQuotes = !inQuotes;
+    } else if (c === ',' && !inQuotes) {
+      result.push(current);
+      current = '';
+    } else current += c;
+  }
+  result.push(current);
+  return result;
+}
+
+// Init
+load();
+renderTable();
+
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.getElementById('meetingsModal').addEventListener('click', function(e) {
+  if (e.target === this) closeMeetingsModal();
+});
+</script>
+</body>
+</html>
