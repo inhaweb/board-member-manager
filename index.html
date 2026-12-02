@@ -426,6 +426,11 @@
         </div>
 
         <div class="section-title">Attendance & Notes</div>
+        <div class="form-group">
+          <label>First Meeting Date</label>
+          <input type="date" id="firstMeetingDate">
+          <small style="color:#888;">Only meetings on or after this date will appear in the attendance list</small>
+        </div>
         <div class="form-group full">
           <label>Meeting Attendance</label>
           <div id="attendanceCheckboxes" class="attendance-grid"></div>
@@ -629,7 +634,16 @@ function renderAttendanceCheckboxes(member) {
     return;
   }
   const att = member?.attendance || {};
-  container.innerHTML = meetings.map(mt => `
+  const firstDate = member?.firstMeetingDate || '';
+  let list = meetings.slice().sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  if (firstDate) {
+    list = list.filter(mt => (mt.date || '') >= firstDate);
+  }
+  if (list.length === 0) {
+    container.innerHTML = '<em style="color:#888;">No meetings on or after the member’s first meeting date.</em>';
+    return;
+  }
+  container.innerHTML = list.map(mt => `
     <label class="attendance-item">
       <input type="checkbox" data-meeting="${mt.id}" ${att[mt.id] ? 'checked' : ''}>
       ${formatDate(mt.date)} ${mt.title ? '— ' + mt.title : ''}
@@ -651,7 +665,7 @@ function openModal(id = null) {
       const fields = ['firstName','lastName','address','city','state','zip','email','phone','phonesExtra',
         'status','dateIntroduced','elected','electionDate','termEnd','termNumber','seatNumber','reelected',
         'resignedDate','eligibleReelection','leadershipPosition','leadershipElected','leadershipEnd',
-        'chairTerms','committeeChairOf','adHocCommittee','attendanceNotes','notes'];
+        'chairTerms','committeeChairOf','adHocCommittee','firstMeetingDate','attendanceNotes','notes'];
       fields.forEach(f => {
         const el = document.getElementById(f);
         if (el && m[f] != null) el.value = m[f];
@@ -707,6 +721,7 @@ function saveMember(e) {
     chairTerms: document.getElementById('chairTerms').value,
     committeeChairOf: document.getElementById('committeeChairOf').value,
     adHocCommittee: document.getElementById('adHocCommittee').value.trim(),
+    firstMeetingDate: document.getElementById('firstMeetingDate').value,
     committeesList: Array.from(document.querySelectorAll('.committee-cb:checked')).map(cb => cb.value),
     attendance,
     updated: new Date().toISOString()
