@@ -247,7 +247,7 @@
   <button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button>
   <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Import CSV</button>
   <input type="file" id="importFile" accept=".csv" style="display:none" onchange="importCSV(event)">
-  <button class="btn btn-secondary" onclick="printRoster()">Print Roster</button>
+  <button class="btn btn-secondary" onclick="printRoster()">Print Current View</button>
   <button class="btn btn-secondary" onclick="showCommitteeReport()">Committee Report</button>
 </div>
 
@@ -503,31 +503,6 @@ function toggleLock() {
   }
 }
 
-// Wrap modifying functions
-const _openModal = openModal;
-openModal = function(id) {
-  if (!requireUnlock()) return;
-  _openModal(id);
-};
-
-const _openMeetingsModal = openMeetingsModal;
-openMeetingsModal = function() {
-  if (!requireUnlock()) return;
-  _openMeetingsModal();
-};
-
-const _deleteMember = deleteMember;
-deleteMember = function(id) {
-  if (!requireUnlock()) return;
-  _deleteMember(id);
-};
-
-const _setStatus = setStatus;
-setStatus = function(id, status) {
-  if (!requireUnlock()) return;
-  _setStatus(id, status);
-};
-
 const STORAGE_KEY = 'inha_board_members_v2';
 const MEETINGS_KEY = 'inha_board_meetings';
 const SETTINGS_KEY = 'inha_board_settings';
@@ -615,7 +590,7 @@ function renderTable() {
     const warn = getTermWarning(m);
     const statusBadge = status === 'Active' ? 'badge-active' : 'badge-archived';
     html += `<tr>
-      <td><strong>${m.firstName || ''} ${m.lastName || ''}</strong><br><small style="color:#888">${m.email || ''}</small></td>
+      <td><strong style="cursor:pointer;color:var(--primary);" onclick="viewMember('${m.id}')">${m.firstName || ''} ${m.lastName || ''}</strong><br><small style="color:#888">${m.email || ''}</small></td>
       <td>${m.seatNumber || '—'}</td>
       <td>${m.termNumber || '—'}${warn ? ` <span class="badge ${warn.class}">${warn.label}</span>` : ''}</td>
       <td>${formatDate(m.termEnd) || '—'}</td>
@@ -934,6 +909,69 @@ function showCommitteeReport() {
   reportEl.innerHTML = html;
   reportEl.style.display = 'block';
   tableEl.style.display = 'none';
+}
+
+// Wrap modifying functions
+const _openModal = openModal;
+openModal = function(id) {
+  if (!requireUnlock()) return;
+  _openModal(id);
+};
+
+const _openMeetingsModal = openMeetingsModal;
+openMeetingsModal = function() {
+  if (!requireUnlock()) return;
+  _openMeetingsModal();
+};
+
+const _deleteMember = deleteMember;
+deleteMember = function(id) {
+  if (!requireUnlock()) return;
+  _deleteMember(id);
+};
+
+const _setStatus = setStatus;
+setStatus = function(id, status) {
+  if (!requireUnlock()) return;
+  _setStatus(id, status);
+};
+
+
+let viewingId = null;
+
+function viewMember(id) {
+  const m = members.find(x => x.id === id);
+  if (!m) return;
+  viewingId = id;
+  document.getElementById('viewTitle').textContent = (m.firstName || '') + ' ' + (m.lastName || '');
+  const committees = (m.committeesList || []).join(', ') || '—';
+  const adHoc = m.adHocCommittee ? ` + Ad Hoc: ${m.adHocCommittee}` : '';
+  const leadership = [m.leadershipPosition, m.committeeChairOf ? 'Chair of ' + m.committeeChairOf : ''].filter(Boolean).join(' · ') || '—';
+  const html = `
+    <p><strong>Status:</strong> ${m.status || 'Active'}</p>
+    <p><strong>Seat:</strong> ${m.seatNumber || '—'} &nbsp;|&nbsp; <strong>Term:</strong> ${m.termNumber || '—'} &nbsp;|&nbsp; <strong>Term Ends:</strong> ${formatDate(m.termEnd) || '—'}</p>
+    <p><strong>Leadership:</strong> ${leadership}</p>
+    <p><strong>Committees:</strong> ${committees}${adHoc}</p>
+    <p><strong>Email:</strong> ${m.email || '—'}<br>
+       <strong>Phone:</strong> ${m.phone || '—'} ${m.phonesExtra ? '· ' + m.phonesExtra : ''}</p>
+    <p><strong>Address:</strong><br>${[m.address, m.city, m.state, m.zip].filter(Boolean).join(', ') || '—'}</p>
+    <p><strong>Elected:</strong> ${m.elected || '—'} &nbsp; <strong>Election Date:</strong> ${formatDate(m.electionDate) || '—'}<br>
+       <strong>Eligible for Re-election:</strong> ${m.eligibleReelection || '—'}</p>
+    ${m.notes ? `<p><strong>Notes:</strong><br>${m.notes}</p>` : ''}
+  `;
+  document.getElementById('viewContent').innerHTML = html;
+  document.getElementById('viewModal').classList.add('active');
+}
+
+function closeViewModal() {
+  document.getElementById('viewModal').classList.remove('active');
+  viewingId = null;
+}
+
+function editFromView() {
+  const id = viewingId;
+  closeViewModal();
+  if (id) openModal(id);
 }
 
 // Init
