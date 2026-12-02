@@ -224,7 +224,9 @@
     <h1>INHA Board Member Manager</h1>
     <p>Intermountain Natural History Association — Track terms, seats, leadership, attendance & service</p>
   </div>
-  <div style="display:flex;gap:8px;">
+  <div style="display:flex;gap:8px;align-items:center;">
+    <span id="lockStatus" style="font-size:0.85rem;opacity:0.9;">Locked</span>
+    <button class="btn btn-secondary" onclick="toggleLock()" id="lockBtn">Unlock to Edit</button>
     <button class="btn" onclick="openModal()">+ Add Member</button>
     <button class="btn btn-secondary" onclick="openMeetingsModal()">Manage Meetings</button>
   </div>
@@ -246,11 +248,13 @@
   <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Import CSV</button>
   <input type="file" id="importFile" accept=".csv" style="display:none" onchange="importCSV(event)">
   <button class="btn btn-secondary" onclick="printRoster()">Print Roster</button>
+  <button class="btn btn-secondary" onclick="showCommitteeReport()">Committee Report</button>
 </div>
 
 <div class="stats no-print" id="stats"></div>
 
 <div id="tableContainer"></div>
+<div id="committeeReport" style="display:none;margin-top:24px;"></div>
 
 <!-- Member Modal -->
 <div class="modal-overlay" id="modal">
@@ -360,11 +364,12 @@
           <label>Leadership Position</label>
           <select id="leadershipPosition">
             <option value="">None</option>
-            <option value="Chair">Chair</option>
+            <option value="Board Chair">Board Chair</option>
             <option value="Vice Chair">Vice Chair</option>
             <option value="Secretary">Secretary</option>
             <option value="Treasurer">Treasurer</option>
             <option value="Secretary/Treasurer">Secretary/Treasurer</option>
+            <option value="Committee Chair">Committee Chair</option>
             <option value="Other">Other</option>
           </select>
         </div>
@@ -376,12 +381,39 @@
           <label>End of Leadership Term</label>
           <input type="date" id="leadershipEnd">
         </div>
-
-        <div class="section-title">Committees, Attendance & Notes</div>
-        <div class="form-group full">
-          <label>Committee Membership</label>
-          <textarea id="committees" placeholder="e.g. Finance, Governance (one per line)"></textarea>
+        <div class="form-group">
+          <label>Board Chair Consecutive Terms</label>
+          <input type="number" id="chairTerms" min="0" max="5" placeholder="0-3">
+          <small style="color:#888;">Max 3 consecutive 1-year terms</small>
         </div>
+
+        <div class="section-title">Committees</div>
+        <div class="form-group full">
+          <label>Committee Membership (select all that apply)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;">
+            <label><input type="checkbox" class="committee-cb" value="Budget & Donations"> Budget & Donations</label>
+            <label><input type="checkbox" class="committee-cb" value="Management & Operations"> Management & Operations</label>
+            <label><input type="checkbox" class="committee-cb" value="Nominations"> Nominations</label>
+            <label><input type="checkbox" class="committee-cb" value="Strategic Planning"> Strategic Planning</label>
+            <label><input type="checkbox" class="committee-cb" value="Fundraising"> Fundraising</label>
+          </div>
+          <input type="text" id="adHocCommittee" placeholder="Ad Hoc committee name (if any)" style="margin-top:6px;">
+        </div>
+        <div class="form-group">
+          <label>Chair of Committee</label>
+          <select id="committeeChairOf">
+            <option value="">— None —</option>
+            <option value="Budget & Donations">Budget & Donations</option>
+            <option value="Management & Operations">Management & Operations</option>
+            <option value="Nominations">Nominations</option>
+            <option value="Strategic Planning">Strategic Planning</option>
+            <option value="Fundraising">Fundraising</option>
+            <option value="Ad Hoc">Ad Hoc</option>
+          </select>
+          <small style="color:#888;">Appointed by Board Chair; no term limit</small>
+        </div>
+
+        <div class="section-title">Attendance & Notes</div>
         <div class="form-group full">
           <label>Meeting Attendance</label>
           <div id="attendanceCheckboxes" class="attendance-grid"></div>
@@ -429,7 +461,73 @@
   <span> consecutive terms. INHA standard: 2 consecutive 3-year terms, then minimum 1-year break before eligible again.</span>
 </div>
 
+
 <script>
+// --- Simple edit password (client-side only) ---
+const EDIT_PASSWORD = 'inha2026'; // Change this to whatever you want
+let isUnlocked = sessionStorage.getItem('inha_unlocked') === 'true';
+
+function updateLockUI() {
+  const status = document.getElementById('lockStatus');
+  const btn = document.getElementById('lockBtn');
+  if (isUnlocked) {
+    status.textContent = 'Unlocked';
+    btn.textContent = 'Lock';
+  } else {
+    status.textContent = 'Locked';
+    btn.textContent = 'Unlock to Edit';
+  }
+}
+
+function requireUnlock() {
+  if (isUnlocked) return true;
+  const pw = prompt('Enter password to make changes:');
+  if (pw === EDIT_PASSWORD) {
+    isUnlocked = true;
+    sessionStorage.setItem('inha_unlocked', 'true');
+    updateLockUI();
+    return true;
+  } else if (pw !== null) {
+    alert('Incorrect password.');
+  }
+  return false;
+}
+
+function toggleLock() {
+  if (isUnlocked) {
+    isUnlocked = false;
+    sessionStorage.removeItem('inha_unlocked');
+    updateLockUI();
+  } else {
+    requireUnlock();
+  }
+}
+
+// Wrap modifying functions
+const _openModal = openModal;
+openModal = function(id) {
+  if (!requireUnlock()) return;
+  _openModal(id);
+};
+
+const _openMeetingsModal = openMeetingsModal;
+openMeetingsModal = function() {
+  if (!requireUnlock()) return;
+  _openMeetingsModal();
+};
+
+const _deleteMember = deleteMember;
+deleteMember = function(id) {
+  if (!requireUnlock()) return;
+  _deleteMember(id);
+};
+
+const _setStatus = setStatus;
+setStatus = function(id, status) {
+  if (!requireUnlock()) return;
+  _setStatus(id, status);
+};
+
 const STORAGE_KEY = 'inha_board_members_v2';
 const MEETINGS_KEY = 'inha_board_meetings';
 const SETTINGS_KEY = 'inha_board_settings';
@@ -558,16 +656,22 @@ function openModal(id = null) {
   document.getElementById('memberForm').reset();
   document.getElementById('memberId').value = id || '';
   let m = null;
+  // Always clear committee checkboxes first
+  document.querySelectorAll('.committee-cb').forEach(cb => cb.checked = false);
   if (id) {
     m = members.find(x => x.id === id);
     if (m) {
       const fields = ['firstName','lastName','address','city','state','zip','email','phone','phonesExtra',
         'status','dateIntroduced','elected','electionDate','termEnd','termNumber','seatNumber','reelected',
         'resignedDate','eligibleReelection','leadershipPosition','leadershipElected','leadershipEnd',
-        'committees','attendanceNotes','notes'];
+        'chairTerms','committeeChairOf','adHocCommittee','attendanceNotes','notes'];
       fields.forEach(f => {
         const el = document.getElementById(f);
         if (el && m[f] != null) el.value = m[f];
+      });
+      // Load committee checkboxes
+      document.querySelectorAll('.committee-cb').forEach(cb => {
+        cb.checked = (m.committeesList || []).includes(cb.value);
       });
     }
   }
@@ -614,6 +718,10 @@ function saveMember(e) {
     committees: document.getElementById('committees').value.trim(),
     attendanceNotes: document.getElementById('attendanceNotes').value.trim(),
     notes: document.getElementById('notes').value.trim(),
+    chairTerms: document.getElementById('chairTerms').value,
+    committeeChairOf: document.getElementById('committeeChairOf').value,
+    adHocCommittee: document.getElementById('adHocCommittee').value.trim(),
+    committeesList: Array.from(document.querySelectorAll('.committee-cb:checked')).map(cb => cb.value),
     attendance,
     updated: new Date().toISOString()
   };
@@ -791,9 +899,48 @@ function parseCSVLine(line) {
   return result;
 }
 
+
+function showCommitteeReport() {
+  const reportEl = document.getElementById('committeeReport');
+  const tableEl = document.getElementById('tableContainer');
+  if (reportEl.style.display === 'block') {
+    reportEl.style.display = 'none';
+    tableEl.style.display = 'block';
+    return;
+  }
+  const standard = ['Budget & Donations', 'Management & Operations', 'Nominations', 'Strategic Planning', 'Fundraising'];
+  let html = '<h2 style="color:var(--primary);">Committee Rosters</h2>';
+  standard.forEach(comm => {
+    const membersOn = members.filter(m => (m.status || 'Active') === 'Active' && (m.committeesList || []).includes(comm));
+    const chair = members.find(m => (m.status || 'Active') === 'Active' && m.committeeChairOf === comm);
+    html += `<div style="background:white;padding:16px;border-radius:10px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,0.08);">`;
+    html += `<h3 style="margin:0 0 8px;">${comm}</h3>`;
+    html += `<p style="margin:4px 0;"><strong>Chair:</strong> ${chair ? chair.firstName + ' ' + chair.lastName : '<em>Not designated</em>'}</p>`;
+    html += `<p style="margin:4px 0;"><strong>Members (${membersOn.length}):</strong> `;
+    if (membersOn.length === 0) html += '<em>None</em>';
+    else html += membersOn.map(m => m.firstName + ' ' + m.lastName).join(', ');
+    html += `</p></div>`;
+  });
+  // Ad Hoc
+  const adHocMembers = members.filter(m => (m.status || 'Active') === 'Active' && m.adHocCommittee);
+  if (adHocMembers.length) {
+    html += `<div style="background:white;padding:16px;border-radius:10px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,0.08);">`;
+    html += `<h3 style="margin:0 0 8px;">Ad Hoc Committees</h3>`;
+    adHocMembers.forEach(m => {
+      html += `<p>${m.firstName} ${m.lastName} — ${m.adHocCommittee}</p>`;
+    });
+    html += `</div>`;
+  }
+  html += `<button class="btn" onclick="showCommitteeReport()">Back to Roster</button>`;
+  reportEl.innerHTML = html;
+  reportEl.style.display = 'block';
+  tableEl.style.display = 'none';
+}
+
 // Init
 load();
 renderTable();
+updateLockUI();
 
 document.getElementById('modal').addEventListener('click', function(e) {
   if (e.target === this) closeModal();
