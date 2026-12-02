@@ -425,8 +425,8 @@
 <!-- Settings (term limit) -->
 <div style="margin-top:20px;font-size:0.85rem;color:#666;" class="no-print">
   <label>Term limit warning threshold: </label>
-  <input type="number" id="termLimit" value="3" min="1" max="10" style="width:60px;padding:4px;" onchange="saveSettings()">
-  <span> consecutive terms (common nonprofit standard is 2–3). Warnings appear on the roster.</span>
+  <input type="number" id="termLimit" value="2" min="1" max="10" style="width:60px;padding:4px;" onchange="saveSettings()">
+  <span> consecutive terms. INHA standard: 2 consecutive 3-year terms, then minimum 1-year break before eligible again.</span>
 </div>
 
 <script>
@@ -435,14 +435,14 @@ const MEETINGS_KEY = 'inha_board_meetings';
 const SETTINGS_KEY = 'inha_board_settings';
 let members = [];
 let meetings = [];
-let settings = { termLimit: 3 };
+let settings = { termLimit: 2 };
 let editingId = null;
 
 function load() {
   try { members = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { members = []; }
   try { meetings = JSON.parse(localStorage.getItem(MEETINGS_KEY)) || []; } catch { meetings = []; }
-  try { settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || { termLimit: 3 }; } catch { settings = { termLimit: 3 }; }
-  document.getElementById('termLimit').value = settings.termLimit || 3;
+  try { settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || { termLimit: 2 }; } catch { settings = { termLimit: 2 }; }
+  document.getElementById('termLimit').value = settings.termLimit || 2;
 }
 
 function save() {
@@ -452,16 +452,16 @@ function save() {
 }
 
 function saveSettings() {
-  settings.termLimit = parseInt(document.getElementById('termLimit').value) || 3;
+  settings.termLimit = parseInt(document.getElementById('termLimit').value) || 2;
   save();
   renderTable();
 }
 
 function getTermWarning(m) {
   const num = parseInt(m.termNumber) || 0;
-  const limit = settings.termLimit || 3;
-  if (num >= limit) return { label: 'At/Over Limit', class: 'badge-limit' };
-  if (num === limit - 1) return { label: 'Approaching Limit', class: 'badge-warning' };
+  const limit = settings.termLimit || 2;
+  if (num > limit) return { label: 'Over Limit – needs sabbatical', class: 'badge-limit' };
+  if (num === limit) return { label: 'Final consecutive term', class: 'badge-warning' };
   return null;
 }
 
@@ -476,7 +476,7 @@ function renderStats() {
   const archived = members.filter(m => m.status === 'Archived').length;
   const atLimit = members.filter(m => {
     const n = parseInt(m.termNumber) || 0;
-    return (m.status || 'Active') === 'Active' && n >= (settings.termLimit || 3);
+    return (m.status || 'Active') === 'Active' && n > (settings.termLimit || 2);
   }).length;
   document.getElementById('stats').innerHTML = `
     <div class="stat-card"><strong>${active}</strong><span>Active Members</span></div>
