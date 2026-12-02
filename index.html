@@ -246,6 +246,7 @@
   </select>
   <button class="btn btn-secondary" onclick="exportCSV()">Export CSV</button>
   <button class="btn btn-secondary" onclick="exportAttendanceCSV()">Export Attendance</button>
+  <button class="btn btn-secondary" onclick="exportMeetingsCSV()">Export Meetings</button>
   <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Import CSV</button>
   <input type="file" id="importFile" accept=".csv" style="display:none" onchange="importCSV(event)">
   <button class="btn btn-secondary" onclick="printRoster()">Print Current View</button>
@@ -831,30 +832,62 @@ function exportAttendanceCSV() {
   URL.revokeObjectURL(url);
 }
 
+
+function exportMeetingsCSV() {
+  if (meetings.length === 0) { alert('No meetings to export.'); return; }
+  const headers = ['Date','Title','ID'];
+  const rows = [headers.join(',')];
+  meetings.slice().sort((a,b) => (a.date||'').localeCompare(b.date||'')).forEach(mt => {
+    rows.push(['"'+(mt.date||'')+'"','"'+(mt.title||'').replace(/"/g,'""')+'"','"'+(mt.id||'')+'"'].join(','));
+  });
+  const csv = rows.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'INHA_Meetings_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 function exportCSV() {
   if (members.length === 0) { alert('No data to export.'); return; }
-  const headers = ['First Name','Last Name','Status','Address','City','State','ZIP','Email','Phone','Additional Phones',
+  const sortedMeetings = meetings.slice().sort((a,b) => (a.date||'').localeCompare(b.date||''));
+  const headers = [
+    'First Name','Last Name','Status','Address','City','State','ZIP','Email','Phone','Additional Phones',
     'Date Introduced','Elected','Election Date','Term End','Term Number','Seat Number','Re-elected',
-    'Resigned Date','Eligible for Re-election','Leadership Position','Leadership Elected','Leadership End',
-    'Committees','Attendance Notes','Notes'];
-  const keys = ['firstName','lastName','status','address','city','state','zip','email','phone','phonesExtra',
-    'dateIntroduced','elected','electionDate','termEnd','termNumber','seatNumber','reelected',
-    'resignedDate','eligibleReelection','leadershipPosition','leadershipElected','leadershipEnd',
-    'committees','attendanceNotes','notes'];
-  const rows = [headers.join(',')];
-  members.forEach(m => {
-    const vals = keys.map(k => {
-      let v = (m[k] || '').toString().replace(/"/g, '""');
-      if (v.includes(',') || v.includes('\n') || v.includes('"')) v = `"${v}"`;
-      return v;
-    });
-    rows.push(vals.join(','));
+    'Resigned Date','Eligible for Re-election','Board Leadership','Leadership Elected','Leadership End',
+    'Board Chair Terms','Committee Chair Of','Committees','Ad Hoc Committee','First Meeting Date',
+    'Attendance Notes','Notes'
+  ];
+  // Add meeting columns
+  sortedMeetings.forEach(mt => {
+    headers.push('Attended: ' + (mt.date || '') + (mt.title ? ' – ' + mt.title : ''));
   });
-  const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+  const rows = [headers.map(h => '"' + h.replace(/"/g, '""') + '"').join(',')];
+  members.forEach(m => {
+    const att = m.attendance || {};
+    const base = [
+      m.firstName||'', m.lastName||'', m.status||'Active', m.address||'', m.city||'', m.state||'', m.zip||'',
+      m.email||'', m.phone||'', m.phonesExtra||'', m.dateIntroduced||'', m.elected||'', m.electionDate||'',
+      m.termEnd||'', m.termNumber||'', m.seatNumber||'', m.reelected||'', m.resignedDate||'',
+      m.eligibleReelection||'', m.leadershipPosition||'', m.leadershipElected||'', m.leadershipEnd||'',
+      m.chairTerms||'', m.committeeChairOf||'', (m.committeesList||[]).join('; '), m.adHocCommittee||'',
+      m.firstMeetingDate||'', m.attendanceNotes||'', m.notes||''
+    ];
+    const attCols = sortedMeetings.map(mt => att[mt.id] ? 'X' : '');
+    const row = base.concat(attCols);
+    rows.push(row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(','));
+  });
+  // Also export meetings list as a second section comment or separate file? For simplicity include in same file as extra rows or just members.
+  const csv = rows.join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `INHA_Board_Members_${new Date().toISOString().slice(0,10)}.csv`;
+  a.href = url;
+  a.download = 'INHA_Board_Members_' + new Date().toISOString().slice(0,10) + '.csv';
   a.click();
+  URL.revokeObjectURL(url);
 }
 
 function importCSV(e) {
