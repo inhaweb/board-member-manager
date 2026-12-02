@@ -257,6 +257,18 @@
 <div id="committeeReport" style="display:none;margin-top:24px;"></div>
 
 <!-- Member Modal -->
+<!-- View-only Member Detail Modal -->
+<div class="modal-overlay" id="viewModal">
+  <div class="modal" style="max-width:640px;">
+    <h2 id="viewTitle">Board Member</h2>
+    <div id="viewContent" style="font-size:0.95rem;line-height:1.5;"></div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" onclick="closeViewModal()">Close</button>
+      <button type="button" class="btn" onclick="editFromView()">Edit</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal">
   <div class="modal">
     <h2 id="modalTitle">Add Board Member</h2>
