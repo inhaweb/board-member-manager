@@ -361,7 +361,7 @@
 
         <div class="section-title">Leadership</div>
         <div class="form-group">
-          <label>Leadership Position</label>
+          <label>Board Leadership Position</label>
           <select id="leadershipPosition">
             <option value="">None</option>
             <option value="Board Chair">Board Chair</option>
@@ -400,7 +400,7 @@
           <input type="text" id="adHocCommittee" placeholder="Ad Hoc committee name (if any)" style="margin-top:6px;">
         </div>
         <div class="form-group">
-          <label>Chair of Committee</label>
+          <label>Committee Chair Of</label>
           <select id="committeeChairOf">
             <option value="">— None —</option>
             <option value="Budget & Donations">Budget & Donations</option>
@@ -619,7 +619,7 @@ function renderTable() {
       <td>${m.seatNumber || '—'}</td>
       <td>${m.termNumber || '—'}${warn ? ` <span class="badge ${warn.class}">${warn.label}</span>` : ''}</td>
       <td>${formatDate(m.termEnd) || '—'}</td>
-      <td>${m.leadershipPosition || '—'}</td>
+      <td>${[m.leadershipPosition, m.committeeChairOf ? 'Chair of ' + m.committeeChairOf : ''].filter(Boolean).join('<br>') || '—'}</td>
       <td><span class="badge ${statusBadge}">${status}</span></td>
       <td class="actions no-print">
         <button class="btn btn-sm" onclick="editMember('${m.id}')">Edit</button>
@@ -715,7 +715,6 @@ function saveMember(e) {
     leadershipPosition: document.getElementById('leadershipPosition').value,
     leadershipElected: document.getElementById('leadershipElected').value,
     leadershipEnd: document.getElementById('leadershipEnd').value,
-    committees: document.getElementById('committees').value.trim(),
     attendanceNotes: document.getElementById('attendanceNotes').value.trim(),
     notes: document.getElementById('notes').value.trim(),
     chairTerms: document.getElementById('chairTerms').value,
