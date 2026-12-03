@@ -503,8 +503,24 @@
       </div>
     </div>
 
-    <div class="section-title" style="margin-top:20px;">Attendees</div>
+    <div class="section-title" style="margin-top:20px;">Board Members in Attendance</div>
     <div id="mdAttendees" class="attendees-grid"></div>
+
+    <div class="section-title" style="margin-top:20px;">Other Attendees</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Agency Partners in attendance</label>
+        <textarea id="mdAgencyPartners" placeholder="List names, one per line or separated by commas" style="min-height:60px;"></textarea>
+      </div>
+      <div class="form-group full">
+        <label>Staff in attendance</label>
+        <textarea id="mdStaff" placeholder="List names, one per line or separated by commas" style="min-height:60px;"></textarea>
+      </div>
+      <div class="form-group full">
+        <label>Guests in attendance</label>
+        <textarea id="mdGuests" placeholder="List names, one per line or separated by commas" style="min-height:60px;"></textarea>
+      </div>
+    </div>
 
     <div class="section-title" style="margin-top:20px;">Agenda</div>
     <div id="mdAgenda" class="sub-list"></div>
@@ -591,6 +607,9 @@ function normalizeMeeting(mt) {
     title: mt.title || '',
     location: mt.location || '',
     notes: mt.notes || '',
+    agencyPartners: mt.agencyPartners || '',
+    staff: mt.staff || '',
+    guests: mt.guests || '',
     attendees: Array.isArray(mt.attendees) ? mt.attendees : [],
     agenda: Array.isArray(mt.agenda) ? mt.agenda : [],
     motions: Array.isArray(mt.motions) ? mt.motions : [],
@@ -888,6 +907,9 @@ function openMeetingDetail(id) {
   document.getElementById('mdTitle').value = mt.title || '';
   document.getElementById('mdLocation').value = mt.location || '';
   document.getElementById('mdNotes').value = mt.notes || '';
+  document.getElementById('mdAgencyPartners').value = mt.agencyPartners || '';
+  document.getElementById('mdStaff').value = mt.staff || '';
+  document.getElementById('mdGuests').value = mt.guests || '';
   renderAttendees(mt);
   renderAgenda(mt);
   renderMotions(mt);
@@ -1057,6 +1079,9 @@ function saveMeetingDetail() {
   mt.title = document.getElementById('mdTitle').value.trim();
   mt.location = document.getElementById('mdLocation').value.trim();
   mt.notes = document.getElementById('mdNotes').value.trim();
+  mt.agencyPartners = document.getElementById('mdAgencyPartners').value.trim();
+  mt.staff = document.getElementById('mdStaff').value.trim();
+  mt.guests = document.getElementById('mdGuests').value.trim();
   mt.attendees = Array.from(document.querySelectorAll('.attendee-cb:checked')).map(cb => cb.value);
 
   // Agenda
