@@ -118,6 +118,10 @@
   .badge-archived { background: #f5f5f5; color: #666; }
   .badge-warning { background: #fff3e0; color: #e65100; }
   .badge-limit { background: #ffebee; color: #c62828; }
+  .badge-open { background: #fff3e0; color: #e65100; }
+  .badge-done { background: #e8f5e9; color: #2e7d32; }
+  .badge-passed { background: #e8f5e9; color: #2e7d32; }
+  .badge-failed { background: #ffebee; color: #c62828; }
   .actions { white-space: nowrap; }
   .modal-overlay {
     display: none;
@@ -140,6 +144,7 @@
     overflow-y: auto;
     padding: 24px;
   }
+  .modal.wide { max-width: 980px; }
   .modal h2 { margin-top: 0; }
   .form-grid {
     display: grid;
@@ -178,13 +183,13 @@
     padding: 40px;
     color: var(--muted);
   }
-  .attendance-grid {
+  .attendance-grid, .attendees-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 8px;
     margin-top: 8px;
   }
-  .attendance-item {
+  .attendance-item, .attendee-item {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -203,6 +208,15 @@
     margin-bottom: 6px;
   }
   .meeting-row input { flex: 1; }
+  .sub-list { margin: 8px 0; }
+  .sub-item {
+    background: #fafafa;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .sub-item .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .print-only { display: none; }
   @media print {
     body { background: white; padding: 0; }
@@ -222,7 +236,7 @@
 <header class="no-print">
   <div>
     <h1>INHA Board Member Manager</h1>
-    <p>Intermountain Natural History Association — Track terms, seats, leadership, attendance & service</p>
+    <p>Intermountain Natural History Association — Track terms, seats, leadership, attendance, meetings & actions</p>
   </div>
   <div style="display:flex;gap:8px;align-items:center;">
     <span id="lockStatus" style="font-size:0.85rem;opacity:0.9;">Locked</span>
@@ -251,14 +265,15 @@
   <input type="file" id="importFile" accept=".csv" style="display:none" onchange="importCSV(event)">
   <button class="btn btn-secondary" onclick="printRoster()">Print Current View</button>
   <button class="btn btn-secondary" onclick="showCommitteeReport()">Committee Report</button>
+  <button class="btn btn-warning" onclick="showOpenActions()">Open Actions</button>
 </div>
 
 <div class="stats no-print" id="stats"></div>
 
 <div id="tableContainer"></div>
 <div id="committeeReport" style="display:none;margin-top:24px;"></div>
+<div id="openActionsView" style="display:none;margin-top:24px;"></div>
 
-<!-- Member Modal -->
 <!-- View-only Member Detail Modal -->
 <div class="modal-overlay" id="viewModal">
   <div class="modal" style="max-width:640px;">
@@ -271,6 +286,7 @@
   </div>
 </div>
 
+<!-- Member Edit Modal -->
 <div class="modal-overlay" id="modal">
   <div class="modal">
     <h2 id="modalTitle">Add Board Member</h2>
@@ -373,77 +389,66 @@
           </select>
         </div>
 
-        <div class="section-title">Leadership</div>
+        <div class="section-title">Leadership & Committees</div>
         <div class="form-group">
           <label>Board Leadership Position</label>
-          <select id="leadershipPosition">
-            <option value="">None</option>
-            <option value="Board Chair">Board Chair</option>
-            <option value="Vice Chair">Vice Chair</option>
-            <option value="Secretary">Secretary</option>
-            <option value="Treasurer">Treasurer</option>
-            <option value="Secretary/Treasurer">Secretary/Treasurer</option>
-            <option value="Committee Chair">Committee Chair</option>
-            <option value="Other">Other</option>
-          </select>
+          <input type="text" id="leadershipPosition" placeholder="President, Vice President, Secretary, Treasurer...">
         </div>
         <div class="form-group">
-          <label>Date Elected to Leadership</label>
+          <label>Leadership Elected</label>
           <input type="date" id="leadershipElected">
         </div>
         <div class="form-group">
-          <label>End of Leadership Term</label>
+          <label>Leadership End</label>
           <input type="date" id="leadershipEnd">
         </div>
         <div class="form-group">
-          <label>Board Chair Consecutive Terms</label>
-          <input type="number" id="chairTerms" min="0" max="5" placeholder="0-3">
-          <small style="color:#888;">Max 3 consecutive 1-year terms</small>
+          <label>Board Chair Terms</label>
+          <input type="text" id="chairTerms" placeholder="e.g. 2024–2026">
         </div>
-
-        <div class="section-title">Committees</div>
+        <div class="form-group">
+          <label>Committee Chair Of</label>
+          <select id="committeeChairOf">
+            <option value="">—</option>
+            <option>Budget & Donations</option>
+            <option>Management & Operations</option>
+            <option>Nominations</option>
+            <option>Strategic Planning</option>
+            <option>Fundraising</option>
+          </select>
+        </div>
         <div class="form-group full">
-          <label>Committee Membership (select all that apply)</label>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;">
+          <label>Committees (check all that apply)</label>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:4px;">
             <label><input type="checkbox" class="committee-cb" value="Budget & Donations"> Budget & Donations</label>
             <label><input type="checkbox" class="committee-cb" value="Management & Operations"> Management & Operations</label>
             <label><input type="checkbox" class="committee-cb" value="Nominations"> Nominations</label>
             <label><input type="checkbox" class="committee-cb" value="Strategic Planning"> Strategic Planning</label>
             <label><input type="checkbox" class="committee-cb" value="Fundraising"> Fundraising</label>
           </div>
-          <input type="text" id="adHocCommittee" placeholder="Ad Hoc committee name (if any)" style="margin-top:6px;">
         </div>
-        <div class="form-group">
-          <label>Committee Chair Of</label>
-          <select id="committeeChairOf">
-            <option value="">— None —</option>
-            <option value="Budget & Donations">Budget & Donations</option>
-            <option value="Management & Operations">Management & Operations</option>
-            <option value="Nominations">Nominations</option>
-            <option value="Strategic Planning">Strategic Planning</option>
-            <option value="Fundraising">Fundraising</option>
-            <option value="Ad Hoc">Ad Hoc</option>
-          </select>
-          <small style="color:#888;">Appointed by Board Chair; no term limit</small>
+        <div class="form-group full">
+          <label>Ad Hoc Committee</label>
+          <input type="text" id="adHocCommittee" placeholder="Name of ad hoc committee (if any)">
         </div>
 
-        <div class="section-title">Attendance & Notes</div>
+        <div class="section-title">Attendance</div>
         <div class="form-group">
           <label>First Meeting Date</label>
           <input type="date" id="firstMeetingDate">
-          <small style="color:#888;">Only meetings on or after this date will appear in the attendance list</small>
-        </div>
-        <div class="form-group full">
-          <label>Meeting Attendance</label>
-          <div id="attendanceCheckboxes" class="attendance-grid"></div>
-          <small style="color:#888;">Check boxes for meetings attended. Manage meetings via the button in the header.</small>
         </div>
         <div class="form-group full">
           <label>Attendance Notes</label>
-          <textarea id="attendanceNotes" placeholder="Additional notes on attendance"></textarea>
+          <textarea id="attendanceNotes"></textarea>
         </div>
         <div class="form-group full">
-          <label>General Notes</label>
+          <label>Meeting Attendance (check if attended)</label>
+          <div id="attendanceCheckboxes" class="attendance-grid"></div>
+        </div>
+
+        <div class="section-title">Notes</div>
+        <div class="form-group full">
+          <label>Notes</label>
           <textarea id="notes"></textarea>
         </div>
       </div>
@@ -455,15 +460,16 @@
   </div>
 </div>
 
-<!-- Meetings Modal -->
+<!-- Meetings List Modal -->
 <div class="modal-overlay" id="meetingsModal">
   <div class="modal">
     <h2>Manage Board Meetings</h2>
     <div class="meetings-manager">
       <div id="meetingsList"></div>
-      <div style="display:flex;gap:8px;margin-top:12px;">
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <input type="date" id="newMeetingDate">
-        <input type="text" id="newMeetingTitle" placeholder="Meeting title (optional)" style="flex:1;">
+        <input type="time" id="newMeetingTime" style="width:120px;">
+        <input type="text" id="newMeetingTitle" placeholder="Meeting title (optional)" style="flex:1;min-width:180px;">
         <button type="button" class="btn" onclick="addMeeting()">Add Meeting</button>
       </div>
     </div>
@@ -473,17 +479,63 @@
   </div>
 </div>
 
-<!-- Settings (term limit) -->
+<!-- Meeting Detail Modal -->
+<div class="modal-overlay" id="meetingDetailModal">
+  <div class="modal wide">
+    <h2 id="meetingDetailTitle">Meeting Details</h2>
+    <input type="hidden" id="meetingDetailId">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="mdDate">
+      </div>
+      <div class="form-group">
+        <label>Time</label>
+        <input type="time" id="mdTime">
+      </div>
+      <div class="form-group full">
+        <label>Title</label>
+        <input type="text" id="mdTitle">
+      </div>
+      <div class="form-group full">
+        <label>Location</label>
+        <input type="text" id="mdLocation" placeholder="e.g. Quarry Visitor Center, Zoom, etc.">
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top:20px;">Attendees</div>
+    <div id="mdAttendees" class="attendees-grid"></div>
+
+    <div class="section-title" style="margin-top:20px;">Agenda</div>
+    <div id="mdAgenda" class="sub-list"></div>
+    <button type="button" class="btn btn-sm" onclick="addAgendaItem()">+ Add Agenda Item</button>
+
+    <div class="section-title" style="margin-top:20px;">Motions</div>
+    <div id="mdMotions" class="sub-list"></div>
+    <button type="button" class="btn btn-sm" onclick="addMotion()">+ Add Motion</button>
+
+    <div class="section-title" style="margin-top:20px;">Action Items</div>
+    <div id="mdActions" class="sub-list"></div>
+    <button type="button" class="btn btn-sm" onclick="addActionItem()">+ Add Action Item</button>
+
+    <div class="section-title" style="margin-top:20px;">Notes / Minutes</div>
+    <textarea id="mdNotes" style="width:100%;min-height:100px;"></textarea>
+
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" onclick="closeMeetingDetail()">Cancel</button>
+      <button type="button" class="btn" onclick="saveMeetingDetail()">Save Meeting</button>
+    </div>
+  </div>
+</div>
+
 <div style="margin-top:20px;font-size:0.85rem;color:#666;" class="no-print">
   <label>Term limit warning threshold: </label>
   <input type="number" id="termLimit" value="2" min="1" max="10" style="width:60px;padding:4px;" onchange="saveSettings()">
   <span> consecutive terms. INHA standard: 2 consecutive 3-year terms, then minimum 1-year break before eligible again.</span>
 </div>
 
-
 <script>
-// --- Simple edit password (client-side only) ---
-const EDIT_PASSWORD = 'inha2026'; // Change this to whatever you want
+const EDIT_PASSWORD = 'inha2026';
 let isUnlocked = sessionStorage.getItem('inha_unlocked') === 'true';
 
 function updateLockUI() {
@@ -529,10 +581,29 @@ let members = [];
 let meetings = [];
 let settings = { termLimit: 2 };
 let editingId = null;
+let editingMeetingId = null;
+
+function normalizeMeeting(mt) {
+  return {
+    id: mt.id || crypto.randomUUID(),
+    date: mt.date || '',
+    time: mt.time || '',
+    title: mt.title || '',
+    location: mt.location || '',
+    notes: mt.notes || '',
+    attendees: Array.isArray(mt.attendees) ? mt.attendees : [],
+    agenda: Array.isArray(mt.agenda) ? mt.agenda : [],
+    motions: Array.isArray(mt.motions) ? mt.motions : [],
+    actionItems: Array.isArray(mt.actionItems) ? mt.actionItems : []
+  };
+}
 
 function load() {
   try { members = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { members = []; }
-  try { meetings = JSON.parse(localStorage.getItem(MEETINGS_KEY)) || []; } catch { meetings = []; }
+  try {
+    const raw = JSON.parse(localStorage.getItem(MEETINGS_KEY)) || [];
+    meetings = raw.map(normalizeMeeting);
+  } catch { meetings = []; }
   try { settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || { termLimit: 2 }; } catch { settings = { termLimit: 2 }; }
   document.getElementById('termLimit').value = settings.termLimit || 2;
 }
@@ -560,11 +631,15 @@ function getTermWarning(m) {
 function formatDate(d) {
   if (!d) return '';
   try {
-    // Parse YYYY-MM-DD as local date to avoid UTC off-by-one
     const [year, month, day] = d.split('-').map(Number);
     const date = new Date(year, month - 1, day);
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   } catch { return d; }
+}
+
+function memberName(id) {
+  const m = members.find(x => x.id === id);
+  return m ? ((m.firstName || '') + ' ' + (m.lastName || '')).trim() : '';
 }
 
 function renderStats() {
@@ -574,11 +649,13 @@ function renderStats() {
     const n = parseInt(m.termNumber) || 0;
     return (m.status || 'Active') === 'Active' && n > (settings.termLimit || 2);
   }).length;
+  const openActions = meetings.reduce((sum, mt) => sum + (mt.actionItems || []).filter(a => (a.status || 'Open') === 'Open').length, 0);
   document.getElementById('stats').innerHTML = `
     <div class="stat-card"><strong>${active}</strong><span>Active Members</span></div>
     <div class="stat-card"><strong>${archived}</strong><span>Archived</span></div>
     <div class="stat-card"><strong>${atLimit}</strong><span>At Term Limit</span></div>
     <div class="stat-card"><strong>${meetings.length}</strong><span>Meetings Tracked</span></div>
+    <div class="stat-card"><strong>${openActions}</strong><span>Open Actions</span></div>
   `;
 }
 
@@ -590,7 +667,7 @@ function renderTable() {
   else if (filter === 'archived') list = list.filter(m => m.status === 'Archived');
   if (q) {
     list = list.filter(m => {
-      const hay = [m.firstName, m.lastName, m.seatNumber, m.leadershipPosition, m.committees, m.email].join(' ').toLowerCase();
+      const hay = [m.firstName, m.lastName, m.seatNumber, m.leadershipPosition, (m.committeesList||[]).join(' '), m.email].join(' ').toLowerCase();
       return hay.includes(q);
     });
   }
@@ -659,7 +736,6 @@ function openModal(id = null) {
   document.getElementById('memberForm').reset();
   document.getElementById('memberId').value = id || '';
   let m = null;
-  // Always clear committee checkboxes first
   document.querySelectorAll('.committee-cb').forEach(cb => cb.checked = false);
   if (id) {
     m = members.find(x => x.id === id);
@@ -672,7 +748,6 @@ function openModal(id = null) {
         const el = document.getElementById(f);
         if (el && m[f] != null) el.value = m[f];
       });
-      // Load committee checkboxes
       document.querySelectorAll('.committee-cb').forEach(cb => {
         cb.checked = (m.committeesList || []).includes(cb.value);
       });
@@ -743,9 +818,6 @@ function setStatus(id, status) {
   const m = members.find(x => x.id === id);
   if (m) {
     m.status = status;
-    if (status === 'Archived' && !m.resignedDate) {
-      // optional: prompt or just set
-    }
     save();
     renderTable();
   }
@@ -771,20 +843,26 @@ function renderMeetingsList() {
     el.innerHTML = '<em style="color:#888;">No meetings yet.</em>';
     return;
   }
-  el.innerHTML = meetings.slice().sort((a,b) => (b.date||'').localeCompare(a.date||'')).map(mt => `
+  el.innerHTML = meetings.slice().sort((a,b) => (b.date||'').localeCompare(a.date||'')).map(mt => {
+    const openCount = (mt.actionItems || []).filter(a => (a.status || 'Open') === 'Open').length;
+    return `
     <div class="meeting-row">
-      <span style="min-width:110px;">${formatDate(mt.date)}</span>
-      <span style="flex:1;">${mt.title || '(no title)'}</span>
+      <span style="min-width:110px;">${formatDate(mt.date)}${mt.time ? ' ' + mt.time : ''}</span>
+      <span style="flex:1;">${mt.title || '(no title)'}${openCount ? ` <span class="badge badge-open">${openCount} open</span>` : ''}</span>
+      <button type="button" class="btn btn-sm" onclick="openMeetingDetail('${mt.id}')">Details</button>
       <button type="button" class="btn btn-sm btn-danger" onclick="deleteMeeting('${mt.id}')">Remove</button>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 function addMeeting() {
   const date = document.getElementById('newMeetingDate').value;
+  const time = document.getElementById('newMeetingTime').value;
   const title = document.getElementById('newMeetingTitle').value.trim();
   if (!date) { alert('Please choose a date.'); return; }
-  meetings.push({ id: crypto.randomUUID(), date, title });
+  meetings.push(normalizeMeeting({ id: crypto.randomUUID(), date, time, title }));
   document.getElementById('newMeetingDate').value = '';
+  document.getElementById('newMeetingTime').value = '';
   document.getElementById('newMeetingTitle').value = '';
   save();
   renderMeetingsList();
@@ -797,11 +875,299 @@ function deleteMeeting(id) {
   renderMeetingsList();
 }
 
+// --- Meeting Detail ---
+function openMeetingDetail(id) {
+  if (!requireUnlock()) return;
+  const mt = meetings.find(m => m.id === id);
+  if (!mt) return;
+  editingMeetingId = id;
+  document.getElementById('meetingDetailTitle').textContent = (mt.title || 'Meeting') + ' — ' + formatDate(mt.date);
+  document.getElementById('meetingDetailId').value = id;
+  document.getElementById('mdDate').value = mt.date || '';
+  document.getElementById('mdTime').value = mt.time || '';
+  document.getElementById('mdTitle').value = mt.title || '';
+  document.getElementById('mdLocation').value = mt.location || '';
+  document.getElementById('mdNotes').value = mt.notes || '';
+  renderAttendees(mt);
+  renderAgenda(mt);
+  renderMotions(mt);
+  renderActionItems(mt);
+  document.getElementById('meetingDetailModal').classList.add('active');
+}
+function closeMeetingDetail() {
+  document.getElementById('meetingDetailModal').classList.remove('active');
+  editingMeetingId = null;
+}
+function renderAttendees(mt) {
+  const active = members.filter(m => (m.status || 'Active') === 'Active').sort((a,b) => (a.lastName||'').localeCompare(b.lastName||''));
+  const set = new Set(mt.attendees || []);
+  document.getElementById('mdAttendees').innerHTML = active.map(m => `
+    <label class="attendee-item">
+      <input type="checkbox" class="attendee-cb" value="${m.id}" ${set.has(m.id) ? 'checked' : ''}>
+      ${m.firstName || ''} ${m.lastName || ''}
+    </label>
+  `).join('') || '<em>No active members</em>';
+}
+function renderAgenda(mt) {
+  const el = document.getElementById('mdAgenda');
+  const items = mt.agenda || [];
+  if (items.length === 0) {
+    el.innerHTML = '<em style="color:#888;">No agenda items yet.</em>';
+    return;
+  }
+  el.innerHTML = items.map((item, i) => `
+    <div class="sub-item" data-idx="${i}">
+      <div class="row">
+        <input type="text" class="agenda-text" value="${escapeHtml(item.text || '')}" style="flex:1;" placeholder="Agenda item">
+        <button type="button" class="btn btn-sm btn-danger" onclick="removeAgendaItem(${i})">Remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+function addAgendaItem() {
+  const mt = meetings.find(m => m.id === editingMeetingId);
+  if (!mt) return;
+  mt.agenda = mt.agenda || [];
+  mt.agenda.push({ id: crypto.randomUUID(), text: '' });
+  renderAgenda(mt);
+}
+function removeAgendaItem(idx) {
+  const mt = meetings.find(m => m.id === editingMeetingId);
+  if (!mt || !mt.agenda) return;
+  mt.agenda.splice(idx, 1);
+  renderAgenda(mt);
+}
+function renderMotions(mt) {
+  const el = document.getElementById('mdMotions');
+  const items = mt.motions || [];
+  const active = members.filter(m => (m.status || 'Active') === 'Active').sort((a,b) => (a.lastName||'').localeCompare(b.lastName||''));
+  const opts = '<option value="">—</option>' + active.map(m => `<option value="${m.id}">${m.firstName || ''} ${m.lastName || ''}</option>`).join('');
+  if (items.length === 0) {
+    el.innerHTML = '<em style="color:#888;">No motions yet.</em>';
+    return;
+  }
+  el.innerHTML = items.map((mot, i) => `
+    <div class="sub-item" data-idx="${i}">
+      <div class="row" style="margin-bottom:6px;">
+        <input type="text" class="motion-text" value="${escapeHtml(mot.text || '')}" style="flex:1;" placeholder="Motion text">
+        <button type="button" class="btn btn-sm btn-danger" onclick="removeMotion(${i})">Remove</button>
+      </div>
+      <div class="row">
+        <label style="font-size:0.85rem;">Mover <select class="motion-mover">${opts}</select></label>
+        <label style="font-size:0.85rem;">Seconder <select class="motion-seconder">${opts}</select></label>
+        <label style="font-size:0.85rem;">Result
+          <select class="motion-result">
+            <option value="">—</option>
+            <option value="Passed">Passed</option>
+            <option value="Failed">Failed</option>
+            <option value="Tabled">Tabled</option>
+            <option value="Withdrawn">Withdrawn</option>
+          </select>
+        </label>
+        <label style="font-size:0.85rem;">Yes <input type="number" class="motion-yes" min="0" style="width:60px;" value="${mot.yes || 0}"></label>
+        <label style="font-size:0.85rem;">No <input type="number" class="motion-no" min="0" style="width:60px;" value="${mot.no || 0}"></label>
+        <label style="font-size:0.85rem;">Abstain <input type="number" class="motion-abstain" min="0" style="width:60px;" value="${mot.abstain || 0}"></label>
+      </div>
+      <div style="margin-top:6px;">
+        <input type="text" class="motion-notes" value="${escapeHtml(mot.notes || '')}" style="width:100%;" placeholder="Optional notes">
+      </div>
+    </div>
+  `).join('');
+  // set selected values
+  items.forEach((mot, i) => {
+    const block = el.querySelectorAll('.sub-item')[i];
+    if (!block) return;
+    if (mot.mover) block.querySelector('.motion-mover').value = mot.mover;
+    if (mot.seconder) block.querySelector('.motion-seconder').value = mot.seconder;
+    if (mot.result) block.querySelector('.motion-result').value = mot.result;
+  });
+}
+function addMotion() {
+  const mt = meetings.find(m => m.id === editingMeetingId);
+  if (!mt) return;
+  mt.motions = mt.motions || [];
+  mt.motions.push({ id: crypto.randomUUID(), text: '', mover: '', seconder: '', result: '', yes: 0, no: 0, abstain: 0, notes: '' });
+  renderMotions(mt);
+}
+function removeMotion(idx) {
+  const mt = meetings.find(m => m.id === editingMeetingId);
+  if (!mt || !mt.motions) return;
+  mt.motions.splice(idx, 1);
+  renderMotions(mt);
+}
+function renderActionItems(mt) {
+  const el = document.getElementById('mdActions');
+  const items = mt.actionItems || [];
+  const active = members.filter(m => (m.status || 'Active') === 'Active').sort((a,b) => (a.lastName||'').localeCompare(b.lastName||''));
+  const opts = '<option value="">—</option>' + active.map(m => `<option value="${m.id}">${m.firstName || ''} ${m.lastName || ''}</option>`).join('');
+  if (items.length === 0) {
+    el.innerHTML = '<em style="color:#888;">No action items yet.</em>';
+    return;
+  }
+  el.innerHTML = items.map((act, i) => `
+    <div class="sub-item" data-idx="${i}">
+      <div class="row" style="margin-bottom:6px;">
+        <input type="text" class="action-desc" value="${escapeHtml(act.description || '')}" style="flex:1;" placeholder="Action description">
+        <button type="button" class="btn btn-sm btn-danger" onclick="removeActionItem(${i})">Remove</button>
+      </div>
+      <div class="row">
+        <label style="font-size:0.85rem;">Assigned to <select class="action-assignee">${opts}</select></label>
+        <label style="font-size:0.85rem;">Due <input type="date" class="action-due" value="${act.dueDate || ''}"></label>
+        <label style="font-size:0.85rem;">Status
+          <select class="action-status">
+            <option value="Open">Open</option>
+            <option value="Done">Done</option>
+          </select>
+        </label>
+      </div>
+      <div style="margin-top:6px;">
+        <input type="text" class="action-notes" value="${escapeHtml(act.notes || '')}" style="width:100%;" placeholder="Follow-up notes">
+      </div>
+    </div>
+  `).join('');
+  items.forEach((act, i) => {
+    const block = el.querySelectorAll('.sub-item')[i];
+    if (!block) return;
+    if (act.assignedTo) block.querySelector('.action-assignee').value = act.assignedTo;
+    if (act.status) block.querySelector('.action-status').value = act.status;
+  });
+}
+function addActionItem() {
+  const mt = meetings.find(m => m.id === editingMeetingId);
+  if (!mt) return;
+  mt.actionItems = mt.actionItems || [];
+  mt.actionItems.push({ id: crypto.randomUUID(), description: '', assignedTo: '', dueDate: '', status: 'Open', notes: '' });
+  renderActionItems(mt);
+}
+function removeActionItem(idx) {
+  const mt = meetings.find(m => m.id === editingMeetingId);
+  if (!mt || !mt.actionItems) return;
+  mt.actionItems.splice(idx, 1);
+  renderActionItems(mt);
+}
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
+}
+function saveMeetingDetail() {
+  const id = document.getElementById('meetingDetailId').value;
+  const mt = meetings.find(m => m.id === id);
+  if (!mt) return;
+  mt.date = document.getElementById('mdDate').value;
+  mt.time = document.getElementById('mdTime').value;
+  mt.title = document.getElementById('mdTitle').value.trim();
+  mt.location = document.getElementById('mdLocation').value.trim();
+  mt.notes = document.getElementById('mdNotes').value.trim();
+  mt.attendees = Array.from(document.querySelectorAll('.attendee-cb:checked')).map(cb => cb.value);
+
+  // Agenda
+  mt.agenda = [];
+  document.querySelectorAll('#mdAgenda .sub-item').forEach(block => {
+    const text = block.querySelector('.agenda-text')?.value.trim() || '';
+    if (text) mt.agenda.push({ id: crypto.randomUUID(), text });
+  });
+
+  // Motions
+  mt.motions = [];
+  document.querySelectorAll('#mdMotions .sub-item').forEach(block => {
+    const text = block.querySelector('.motion-text')?.value.trim() || '';
+    if (!text) return;
+    mt.motions.push({
+      id: crypto.randomUUID(),
+      text,
+      mover: block.querySelector('.motion-mover')?.value || '',
+      seconder: block.querySelector('.motion-seconder')?.value || '',
+      result: block.querySelector('.motion-result')?.value || '',
+      yes: parseInt(block.querySelector('.motion-yes')?.value) || 0,
+      no: parseInt(block.querySelector('.motion-no')?.value) || 0,
+      abstain: parseInt(block.querySelector('.motion-abstain')?.value) || 0,
+      notes: block.querySelector('.motion-notes')?.value.trim() || ''
+    });
+  });
+
+  // Actions
+  mt.actionItems = [];
+  document.querySelectorAll('#mdActions .sub-item').forEach(block => {
+    const description = block.querySelector('.action-desc')?.value.trim() || '';
+    if (!description) return;
+    mt.actionItems.push({
+      id: crypto.randomUUID(),
+      description,
+      assignedTo: block.querySelector('.action-assignee')?.value || '',
+      dueDate: block.querySelector('.action-due')?.value || '',
+      status: block.querySelector('.action-status')?.value || 'Open',
+      notes: block.querySelector('.action-notes')?.value.trim() || ''
+    });
+  });
+
+  save();
+  closeMeetingDetail();
+  renderMeetingsList();
+  renderTable();
+}
+
+function showOpenActions() {
+  const view = document.getElementById('openActionsView');
+  const tableEl = document.getElementById('tableContainer');
+  const reportEl = document.getElementById('committeeReport');
+  if (view.style.display === 'block') {
+    view.style.display = 'none';
+    tableEl.style.display = 'block';
+    return;
+  }
+  reportEl.style.display = 'none';
+  const open = [];
+  meetings.forEach(mt => {
+    (mt.actionItems || []).forEach(act => {
+      if ((act.status || 'Open') === 'Open') {
+        open.push({
+          meetingId: mt.id,
+          meetingDate: mt.date,
+          meetingTitle: mt.title,
+          ...act
+        });
+      }
+    });
+  });
+  open.sort((a,b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || (a.meetingDate||'').localeCompare(b.meetingDate||''));
+  let html = '<h2 style="color:var(--primary);">Open Action Items</h2>';
+  if (open.length === 0) {
+    html += '<p><em>No open action items. Nice work!</em></p>';
+  } else {
+    html += '<table><thead><tr><th>Due</th><th>Description</th><th>Assigned To</th><th>From Meeting</th><th>Notes</th><th class="no-print">Status</th></tr></thead><tbody>';
+    open.forEach(act => {
+      const assignee = memberName(act.assignedTo) || '—';
+      html += `<tr>
+        <td>${formatDate(act.dueDate) || '—'}</td>
+        <td>${escapeHtml(act.description)}</td>
+        <td>${escapeHtml(assignee)}</td>
+        <td>${formatDate(act.meetingDate)} ${act.meetingTitle ? '— ' + escapeHtml(act.meetingTitle) : ''}</td>
+        <td>${escapeHtml(act.notes || '')}</td>
+        <td class="no-print"><button class="btn btn-sm" onclick="markActionDone('${act.meetingId}','${act.id}')">Mark Done</button></td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+  }
+  html += '<p style="margin-top:16px;"><button class="btn" onclick="showOpenActions()">Back to Roster</button></p>';
+  view.innerHTML = html;
+  view.style.display = 'block';
+  tableEl.style.display = 'none';
+}
+function markActionDone(meetingId, actionId) {
+  if (!requireUnlock()) return;
+  const mt = meetings.find(m => m.id === meetingId);
+  if (!mt) return;
+  const act = (mt.actionItems || []).find(a => a.id === actionId);
+  if (act) {
+    act.status = 'Done';
+    save();
+    showOpenActions(); // refresh
+  }
+}
+
 function printRoster() {
   document.getElementById('printDate').textContent = new Date().toLocaleDateString();
   window.print();
 }
-
 
 function exportAttendanceCSV() {
   const active = members.filter(m => (m.status || 'Active') === 'Active');
@@ -832,13 +1198,12 @@ function exportAttendanceCSV() {
   URL.revokeObjectURL(url);
 }
 
-
 function exportMeetingsCSV() {
   if (meetings.length === 0) { alert('No meetings to export.'); return; }
-  const headers = ['Date','Title','ID'];
+  const headers = ['Date','Time','Title','Location','ID'];
   const rows = [headers.join(',')];
   meetings.slice().sort((a,b) => (a.date||'').localeCompare(b.date||'')).forEach(mt => {
-    rows.push(['"'+(mt.date||'')+'"','"'+(mt.title||'').replace(/"/g,'""')+'"','"'+(mt.id||'')+'"'].join(','));
+    rows.push(['"'+(mt.date||'')+'"','"'+(mt.time||'')+'"','"'+(mt.title||'').replace(/"/g,'""')+'"','"'+(mt.location||'').replace(/"/g,'""')+'"','"'+(mt.id||'')+'"'].join(','));
   });
   const csv = rows.join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -860,7 +1225,6 @@ function exportCSV() {
     'Board Chair Terms','Committee Chair Of','Committees','Ad Hoc Committee','First Meeting Date',
     'Attendance Notes','Notes'
   ];
-  // Add meeting columns
   sortedMeetings.forEach(mt => {
     headers.push('Attended: ' + (mt.date || '') + (mt.title ? ' – ' + mt.title : ''));
   });
@@ -879,7 +1243,6 @@ function exportCSV() {
     const row = base.concat(attCols);
     rows.push(row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(','));
   });
-  // Also export meetings list as a second section comment or separate file? For simplicity include in same file as extra rows or just members.
   const csv = rows.join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -964,15 +1327,16 @@ function parseCSVLine(line) {
   return result;
 }
 
-
 function showCommitteeReport() {
   const reportEl = document.getElementById('committeeReport');
   const tableEl = document.getElementById('tableContainer');
+  const actionsEl = document.getElementById('openActionsView');
   if (reportEl.style.display === 'block') {
     reportEl.style.display = 'none';
     tableEl.style.display = 'block';
     return;
   }
+  actionsEl.style.display = 'none';
   const standard = ['Budget & Donations', 'Management & Operations', 'Nominations', 'Strategic Planning', 'Fundraising'];
   let html = '<h2 style="color:var(--primary);">Committee Rosters</h2>';
   standard.forEach(comm => {
@@ -986,7 +1350,6 @@ function showCommitteeReport() {
     else html += membersOn.map(m => m.firstName + ' ' + m.lastName).join(', ');
     html += `</p></div>`;
   });
-  // Ad Hoc
   const adHocMembers = members.filter(m => (m.status || 'Active') === 'Active' && m.adHocCommittee);
   if (adHocMembers.length) {
     html += `<div style="background:white;padding:16px;border-radius:10px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,0.08);">`;
@@ -996,7 +1359,7 @@ function showCommitteeReport() {
     });
     html += `</div>`;
   }
-  html += `<button class="btn" onclick="showCommitteeReport()">Back to Roster</button>`;
+  html += '<button class="btn" onclick="showCommitteeReport()">Back to Roster</button>';
   reportEl.innerHTML = html;
   reportEl.style.display = 'block';
   tableEl.style.display = 'none';
@@ -1026,7 +1389,6 @@ setStatus = function(id, status) {
   if (!requireUnlock()) return;
   _setStatus(id, status);
 };
-
 
 let viewingId = null;
 
@@ -1075,6 +1437,9 @@ document.getElementById('modal').addEventListener('click', function(e) {
 });
 document.getElementById('meetingsModal').addEventListener('click', function(e) {
   if (e.target === this) closeMeetingsModal();
+});
+document.getElementById('meetingDetailModal').addEventListener('click', function(e) {
+  if (e.target === this) closeMeetingDetail();
 });
 </script>
 </body>
