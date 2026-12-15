@@ -615,6 +615,8 @@ let meetings = [];
 let settings = { termLimit: 2 };
 let editingId = null;
 let editingMeetingId = null;
+let pendingAgenda = null;   // { fileName, data } or null
+let pendingMinutes = null;
 
 function normalizeMeeting(mt) {
   return {
@@ -920,6 +922,11 @@ function openMeetingDetail(id) {
   const mt = meetings.find(m => m.id === id);
   if (!mt) return;
   editingMeetingId = id;
+  pendingAgenda = null;
+  pendingMinutes = null;
+  // Clear any leftover file selections from the previous meeting
+  document.getElementById('mdAgendaFile').value = '';
+  document.getElementById('mdMinutesFile').value = '';
   document.getElementById('meetingDetailTitle').textContent = (mt.title || 'Meeting') + ' — ' + formatDate(mt.date);
   document.getElementById('meetingDetailId').value = id;
   document.getElementById('mdDate').value = mt.date || '';
@@ -971,6 +978,11 @@ function viewLink(inputId) {
 }
 
 function viewStoredFile(type) {
+  const pending = type === 'agenda' ? pendingAgenda : pendingMinutes;
+  if (pending && pending.data) {
+    window.open(pending.data, '_blank', 'noopener');
+    return;
+  }
   const mt = meetings.find(m => m.id === editingMeetingId);
   if (!mt) return;
   const data = type === 'agenda' ? mt.agendaData : mt.minutesData;
@@ -996,23 +1008,26 @@ function handleFileSelect(e, type) {
   const reader = new FileReader();
   reader.onload = function(ev) {
     const dataUrl = ev.target.result;
-    const mt = meetings.find(m => m.id === editingMeetingId);
-    if (!mt) return;
     if (type === 'agenda') {
-      mt.agendaFileName = file.name;
-      mt.agendaData = dataUrl;
+      pendingAgenda = { fileName: file.name, data: dataUrl };
       updateFileInfo('mdAgendaFileInfo', file.name, dataUrl, 'agenda');
     } else {
-      mt.minutesFileName = file.name;
-      mt.minutesData = dataUrl;
+      pendingMinutes = { fileName: file.name, data: dataUrl };
       updateFileInfo('mdMinutesFileInfo', file.name, dataUrl, 'minutes');
     }
-    // Don't save yet — wait for the main Save Meeting button
   };
   reader.readAsDataURL(file);
 }
 
 function downloadStoredFile(type) {
+  const pending = type === 'agenda' ? pendingAgenda : pendingMinutes;
+  if (pending && pending.data && pending.fileName) {
+    const a = document.createElement('a');
+    a.href = pending.data;
+    a.download = pending.fileName;
+    a.click();
+    return;
+  }
   const mt = meetings.find(m => m.id === editingMeetingId);
   if (!mt) return;
   const data = type === 'agenda' ? mt.agendaData : mt.minutesData;
@@ -1025,16 +1040,22 @@ function downloadStoredFile(type) {
 }
 
 function clearStoredFile(type) {
-  const mt = meetings.find(m => m.id === editingMeetingId);
-  if (!mt) return;
   if (type === 'agenda') {
-    mt.agendaFileName = '';
-    mt.agendaData = '';
+    pendingAgenda = null;
+    const mt = meetings.find(m => m.id === editingMeetingId);
+    if (mt) {
+      mt.agendaFileName = '';
+      mt.agendaData = '';
+    }
     document.getElementById('mdAgendaFile').value = '';
     updateFileInfo('mdAgendaFileInfo', '', '', 'agenda');
   } else {
-    mt.minutesFileName = '';
-    mt.minutesData = '';
+    pendingMinutes = null;
+    const mt = meetings.find(m => m.id === editingMeetingId);
+    if (mt) {
+      mt.minutesFileName = '';
+      mt.minutesData = '';
+    }
     document.getElementById('mdMinutesFile').value = '';
     updateFileInfo('mdMinutesFileInfo', '', '', 'minutes');
   }
@@ -1110,7 +1131,18 @@ function saveMeetingDetail() {
   mt.attendees = Array.from(document.querySelectorAll('.attendee-cb:checked')).map(cb => cb.value);
   mt.agendaUrl = document.getElementById('mdAgendaUrl').value.trim();
   mt.minutesUrl = document.getElementById('mdMinutesUrl').value.trim();
-  // agendaData / minutesData are already set by the file handlers if a file was chosen
+
+  // Apply any newly selected files only to this meeting
+  if (pendingAgenda) {
+    mt.agendaFileName = pendingAgenda.fileName;
+    mt.agendaData = pendingAgenda.data;
+    pendingAgenda = null;
+  }
+  if (pendingMinutes) {
+    mt.minutesFileName = pendingMinutes.fileName;
+    mt.minutesData = pendingMinutes.data;
+    pendingMinutes = null;
+  }
 
   // Actions
   mt.actionItems = [];
